@@ -17,39 +17,44 @@ class UserLoginSerializer(TokenObtainPairSerializer):
         password = data.get("password", None)        
         if user is None:
             raise serializers.ValidationError(
-                'not found'
+                {'email': ['User with this email was not found.']}
             )
-        else:
-            if user.check_password(password):
-                try:
-                    data = {}
-                    refresh = self.get_token(user)
-                    data['refresh'] = str(refresh)
-                    data['token'] = str(refresh.access_token)
-                    data['access_token_expires_in'] = settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME']
-                    data['refresh_token_expires_in'] = settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME']
-                    data['email']= user.email
-                    data['username']=user.username
-                    update_last_login(None, user)
-                    products = stripe.Product.list(limit=10000)
-                    for product in products:
-                        price = stripe.Price.retrieve(product.default_price)
-                        update_product = Product.objects.filter(Q(seller = user) & Q(product_id=product.id)).first()                       
-                        update_product.description = product.description
-                        update_product.image = product.images[0]
-                        update_product.title = product.name
-                        update_product.price_origin = price.unit_amount
-                        update_product.description = product.description
-                        update_product.save()
-                except User.DoesNotExist:
-                    raise serializers.ValidationError(
-                        'password incorrect'
-                    )
-                return data
-            else:
-                raise serializers.ValidationError(
-                    'password incorrect'
-                )
+        if not user.check_password(password):
+            raise serializers.ValidationError(
+                {'password': ['Incorrect password.']}
+            )
+        try:
+            data = {}
+            refresh = self.get_token(user)
+            data['refresh'] = str(refresh)
+            data['token'] = str(refresh.access_token)
+            data['access_token_expires_in'] = settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME']
+            data['refresh_token_expires_in'] = settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME']
+            data['email']= user.email
+            data['username']=user.username
+            update_last_login(None, user)
+            products = stripe.Product.list(limit=10000)
+            for product in products:
+                default_price_id = product.get("default_price")
+                if not default_price_id:
+                    continue
+                price = stripe.Price.retrieve(default_price_id)
+                update_product = Product.objects.filter(
+                    Q(seller=user) & Q(product_id=product.id)
+                ).first()
+                if not update_product:
+                    continue
+                update_product.description = product.description
+                update_product.image = product.images[0]
+                update_product.title = product.name
+                update_product.price_origin = price.unit_amount
+                update_product.description = product.description
+                update_product.save()
+        except User.DoesNotExist:
+            raise serializers.ValidationError(
+                {'detail': ['Unable to authenticate user.']}
+            )
+        return data
             
 class AdminLoginSerializer(TokenObtainPairSerializer):
     password = serializers.CharField(max_length=128, write_only=True)
@@ -61,32 +66,28 @@ class AdminLoginSerializer(TokenObtainPairSerializer):
         password = data.get("password", None)        
         if user is None:
             raise serializers.ValidationError(
-                'A user with this email and password is not found.'
+                {'email': ['User with this email was not found.']}
             )
-        else:
-            if user.check_password(password):
-                try:
-                    if user.is_superuser:
-                        data = {}
-                        refresh = self.get_token(user)
-                        data['refresh'] = str(refresh)
-                        data['token'] = str(refresh.access_token)
-                        data['access_token_expires_in'] = settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME']
-                        data['refresh_token_expires_in'] = settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME']
-                        data['email']= user.email
-                        data['username']=user.username
-                        update_last_login(None, user)
-                    else:
-                        raise serializers.ValidationError(
-                            'User with given username and password does not exists'
-                        )
-                except User.DoesNotExist:
-                    raise serializers.ValidationError(
-                        'User with given username and password does not exists'
-                    )
-                return data
-            else:
-                raise serializers.ValidationError(
-                    'User with given username and password does not exists'
-                )
-        
+        if not user.check_password(password):
+            raise serializers.ValidationError(
+                {'password': ['Incorrect password.']}
+            )
+        if not user.is_superuser:
+            raise serializers.ValidationError(
+                {'detail': ['You do not have admin access.']}
+            )
+        try:
+            data = {}
+            refresh = self.get_token(user)
+            data['refresh'] = str(refresh)
+            data['token'] = str(refresh.access_token)
+            data['access_token_expires_in'] = settings.SIMPLE_JWT['ACCESS_TOKEN_LIFETIME']
+            data['refresh_token_expires_in'] = settings.SIMPLE_JWT['REFRESH_TOKEN_LIFETIME']
+            data['email']= user.email
+            data['username']=user.username
+            update_last_login(None, user)
+        except User.DoesNotExist:
+            raise serializers.ValidationError(
+                {'detail': ['Unable to authenticate admin user.']}
+            )
+        return data

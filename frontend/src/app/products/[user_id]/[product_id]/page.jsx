@@ -1,11 +1,9 @@
 "use client";
-// import { useParams } from 'react-router-dom';
+import Image from "next/image";
 import { useState, useEffect } from "react";
-// import { useNavigate } from 'react-router-dom';
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Sitemap from "@/components/Sitemap";
-// import Detail from '../components/Detail';
 import axios from "axios";
 import { useRouter } from "next/navigation";
 
@@ -27,10 +25,14 @@ function ProductDetail({ params }) {
   const [percent, setPercent] = useState(0);
   const [subtitile, setSubTitle] = useState("");
   const [count, setCount] = useState(10);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
   useEffect(() => {
     getProductData();
   }, []);
   const getProductData = () => {
+    setIsLoading(true);
+    setErrorMessage("");
     let config = {
       method: "get",
       url: `${baseurl}/api/product/${product_id}`,
@@ -47,7 +49,14 @@ function ProductDetail({ params }) {
         setImage3(response.data.image3);
         setSubTitle(response.data.package);
       })
-      .catch((err) => {});
+      .catch(() => {
+        setErrorMessage(
+          "Failed to load product details. Please refresh and try again."
+        );
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   };
 
   const handleSubmit = () => {
@@ -83,101 +92,112 @@ function ProductDetail({ params }) {
         </section>
         <section className="detail">
           <div className="contain">
-            <div className="wrap">
-              <div className="detail-left">
-                <div className="detail-main">
-                  {image && <img src={image} alt="" />}
-                </div>
-                <div className="detail-subimage">
-                  <div className="detail-subimage-thumb">
-                    {image1 && <img src={image1} alt="" />}
-                  </div>
-                  <div className="detail-subimage-thumb">
-                    {image2 && <img src={image2} alt="" />}
-                  </div>
-                  <div className="detail-subimage-thumb">
-                    {image3 && <img src={image3} alt="" />}
-                  </div>
-                </div>
+            {isLoading ? (
+              <div className="loading-wrapper">
+                <span className="loading-spinner" aria-label="Loading" />
               </div>
-              <div className="detail-right">
-                <div className="detail-title">{title}</div>
-                <div className="detail-package">{subtitile}</div>
-                <p className="detail-text pc">{description}</p>
-                <div className="detail-count-sp">
-                  <div className="detail-cost">
-                    <div className="detail-count">
-                      <div style={{ color: "#8F121A", fontSize: "20px" }}>
-                        数量{" "}
-                        <span
-                          style={{
-                            color: "red",
-                            fontSize: "16px",
-                            marginLeft: "10px",
-                          }}
-                        >
-                          ※最低10個〜
-                        </span>
+            ) : errorMessage ? (
+              <div className="status-message error">{errorMessage}</div>
+            ) : (
+              <>
+                <div className="wrap">
+                  <div className="detail-left">
+                    <div className="detail-main">
+                      {image && <img src={image} alt="" />}
+                    </div>
+                    <div className="detail-subimage">
+                      <div className="detail-subimage-thumb">
+                        {image1 && <img src={image1} alt="" />}
                       </div>
-                      <div className="count-input">
-                        <select
-                          value={count}
-                          onChange={(e) => {
-                            setCount(e.target.value);
-                          }}
-                        >
-                          <option value={10}> 10 </option>
-                          <option value={15}> 15 </option>
-                          <option value={20}> 20 </option>
-                          <option value={25}> 25 </option>
-                          <option value={30}> 30 </option>
-                        </select>
+                      <div className="detail-subimage-thumb">
+                        {image2 && <img src={image2} alt="" />}
+                      </div>
+                      <div className="detail-subimage-thumb">
+                        {image3 && <img src={image3} alt="" />}
                       </div>
                     </div>
-                    <div className="detail-price">
-                      <p>特別限定価格</p>
-                      {percent !== 0 && (
-                        <p className="original">
-                          {parseInt(price_sell * count)
-                            .toLocaleString("en-US")
-                            .toString()}
-                          円 <span>(税込)</span>
-                        </p>
-                      )}
-                      <p>
-                        {(
-                          parseInt(price_sell - (price_sell * percent) / 100) *
-                          count
-                        )
-                          .toLocaleString("en-US")
-                          .toString()}
-                        円 <span>(税込)</span>
-                      </p>
+                  </div>
+                  <div className="detail-right">
+                    <div className="detail-title">{title}</div>
+                    <div className="detail-package">{subtitile}</div>
+                    <p className="detail-text pc">{description}</p>
+                    <div className="detail-count-sp">
+                      <div className="detail-cost">
+                        <div className="detail-count">
+                          <div style={{ color: "#8F121A", fontSize: "20px" }}>
+                            数量{" "}
+                            <span
+                              style={{
+                                color: "red",
+                                fontSize: "16px",
+                                marginLeft: "10px",
+                              }}
+                            >
+                              ※最低10個〜
+                            </span>
+                          </div>
+                          <div className="count-input">
+                            <select
+                              value={count}
+                              onChange={(e) => {
+                                setCount(e.target.value);
+                              }}
+                            >
+                              <option value={10}> 10 </option>
+                              <option value={15}> 15 </option>
+                              <option value={20}> 20 </option>
+                              <option value={25}> 25 </option>
+                              <option value={30}> 30 </option>
+                            </select>
+                          </div>
+                        </div>
+                        <div className="detail-price">
+                          <p>特別限定価格</p>
+                          {percent !== 0 && (
+                            <p className="original">
+                              {parseInt(price_sell * count)
+                                .toLocaleString("en-US")
+                                .toString()}
+                              円 <span>(税込)</span>
+                            </p>
+                          )}
+                          <p>
+                            {(
+                              parseInt(
+                                price_sell - (price_sell * percent) / 100
+                              ) * count
+                            )
+                              .toLocaleString("en-US")
+                              .toString()}
+                            円 <span>(税込)</span>
+                          </p>
+                        </div>
+                      </div>
+                      <a onClick={handleSubmit} className="sp">
+                        今すぐ購入する
+                      </a>
                     </div>
                   </div>
-                  <a onClick={handleSubmit} className="sp">
-                    今すぐ購入する
-                  </a>
                 </div>
-              </div>
-            </div>
-            <div className="form-input">
-              <div className="label">紹介コード</div>
-              <div className="input">
-                <input
-                  value={coupon}
-                  onChange={(e) => setCoupon(e.target.value)}
-                  type="text"
-                  name="address"
-                  placeholder="XXXXXXXXX"
-                />
-              </div>
-            </div>
-            <a onClick={handleSubmit} className="site-link pc">
-              <p>購入する</p>
-              <span></span>
-            </a>
-            <p className="detail-text sp">{description}</p>
+                <div className="form-input">
+                  <div className="label">紹介コード</div>
+                  <div className="input">
+                    <input
+                      value={coupon}
+                      onChange={(e) => setCoupon(e.target.value)}
+                      type="text"
+                      name="address"
+                      placeholder="XXXXXXXXX"
+                    />
+                  </div>
+                </div>
+                <a onClick={handleSubmit} className="site-link pc">
+                  <p>購入する</p>
+                  <span></span>
+                </a>
+                <p className="detail-text sp">{description}</p>
+              </>
+            )}
           </div>
         </section>
       </div>

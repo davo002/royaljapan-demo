@@ -15,10 +15,12 @@ from datetime import timedelta
 import os
 import firebase_admin
 from firebase_admin import credentials
+from dotenv import load_dotenv
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -29,7 +31,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-3q+&7&jkyyvhb5o1s$#h2zahbe!j-ez-z$_cs+x0h2mkcoyq7g'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = True
 
 CORS_ALLOW_CREDENTIALS = True
 CORS_ORIGIN_ALLOW_ALL = True
@@ -211,5 +213,7 @@ USE_I18N = True
 USE_L10N = True
 
 USE_TZ = True
+
+APP_VERSION = os.getenv('APP_VERSION', '0.0.0')
 
 

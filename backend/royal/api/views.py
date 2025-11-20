@@ -54,81 +54,81 @@ class UserRegisterView(APIView):
 
     def post(self, request):
         data = request.data
-        user = User.objects.filter(
-            Q(email=data['email'])).first()
-        if user:
-            status_code = status.HTTP_400_BAD_REQUEST
+        email = data.get('email', '').strip()
+        password = data.get('password', '').strip()
+        name = data.get('name', '').strip()
+        if not email:
+            return Response({'email': ['Email is required.']}, status=status.HTTP_400_BAD_REQUEST)
+        if not password:
+            return Response({'password': ['Password is required.']}, status=status.HTTP_400_BAD_REQUEST)
+        if not name:
+            return Response({'name': ['Name is required.']}, status=status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(Q(email=email)).exists():
+            return Response({'email': ['User with this email already exists.']}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            user = User.objects.create_user(email, password)
+            user.email = email
+            user.username = name
+            user.save()
+            products = stripe.Product.list(limit=10000)
+            for product in products:
+                default_price_id = product.get("default_price")
+                if not default_price_id:
+                    continue
+                price = stripe.Price.retrieve(default_price_id)
+                Product.objects.create(
+                    seller=user,
+                    description=product.description,
+                    image=product.images[0],
+                    title=product.name,
+                    price_origin=price.unit_amount,
+                    price_sell=price.unit_amount,
+                    price_id=default_price_id,
+                    product_id=product.id
+                )
+
+            code = random_with_N_digits(8)
+            Coupon.objects.create(
+                user=user,
+                code=code,
+                percent=10
+            )
+            code = random_with_N_digits(8)
+            Coupon.objects.create(
+                user=user,
+                code=code,
+                percent=15
+            )
+            code = random_with_N_digits(8)
+            Coupon.objects.create(
+                user=user,
+                code=code,
+                percent=20
+            )
+            code = random_with_N_digits(8)
+            Coupon.objects.create(
+                user=user,
+                code=code,
+                percent=25
+            )
+            code = random_with_N_digits(8)
+            Coupon.objects.create(
+                user=user,
+                code=code,
+                percent=30
+            )
+            status_code = status.HTTP_200_OK
             response = {
-                'success': 'False',
+                'success': 'True',
                 'status code': status_code,
-                'type': 'already',
             }
             return Response(response, status=status_code)
-        else:
-            try:
-                user = User.objects.create_user(data['email'], data['password'])
-                user.email = data['email']
-                user.username = data['name']
-                user.save()
-                products = stripe.Product.list(limit=10000)
-                for product in products:
-                    price = stripe.Price.retrieve(product.default_price)
-                    Product.objects.create(
-                        seller = user,
-                        description = product.description,
-                        image = product.images[0],
-                        title = product.name,
-                        price_origin = price.unit_amount,
-                        price_sell = price.unit_amount,
-                        price_id = product.default_price,
-                        product_id = product.id
-                    )
-
-                code = random_with_N_digits(8)
-                Coupon.objects.create(
-                    user = user,
-                    code = code,
-                    percent = 10
-                )
-                code = random_with_N_digits(8)
-                Coupon.objects.create(
-                    user = user,
-                    code = code,
-                    percent = 15
-                )
-                code = random_with_N_digits(8)
-                Coupon.objects.create(
-                    user = user,
-                    code = code,
-                    percent = 20
-                )
-                code = random_with_N_digits(8)
-                Coupon.objects.create(
-                    user = user,
-                    code = code,
-                    percent = 25
-                )
-                code = random_with_N_digits(8)
-                Coupon.objects.create(
-                    user = user,
-                    code = code,
-                    percent = 30
-                )
-                status_code = status.HTTP_200_OK
-                response = {
-                    'success': 'True',
-                    'status code': status_code,
-                }
-                return Response(response, status=status_code)
-            except Exception as e:
-                print(str(e))
-                status_code = status.HTTP_400_BAD_REQUEST
-                response = {
-                    'success': 'False',
-                    'status code': status_code,
-                    'type': 'system',
-                }
-                return Response(response, status=status_code)
+        except Exception as e:
+            print(str(e))
+            return Response(
+                {'detail': ['Unable to complete registration. Please try again later.']},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
 
 class GetMyDataView(APIView):

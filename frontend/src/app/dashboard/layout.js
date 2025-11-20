@@ -31,14 +31,24 @@ export default function Layout({ children }) {
   const [coupons, setCoupons] = useState([]);
   const [sellCount, setSellCount] = useState(0);
   const [profit, setProfit] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
     getData();
   }, []);
 
   const getData = () => {
+    setIsLoading(true);
+    setErrorMessage("");
     var userData = JSON.parse(localStorage.getItem("userData")) || null;
     var token = userData?.token;
+    if (!token) {
+      localStorage.clear();
+      window.location.assign("/login");
+      setIsLoading(false);
+      return;
+    }
     let config = {
       method: "get",
       url: `${baseurl}/api/get-user-data`,
@@ -68,12 +78,21 @@ export default function Layout({ children }) {
         }
       })
       .catch((err) => {
-        // setError(true);
-        // setErrorMsg("ユーザーが見つかりません。");
-        if (err.response.status == 401) {
+        if (err?.response?.status === 401) {
           localStorage.clear();
           window.location.assign("/login");
+          return;
         }
+        setUserName("");
+        setUserID("");
+        setProducts([]);
+        setCoupons([]);
+        setSellCount(0);
+        setProfit(0);
+        setErrorMessage("Failed to load dashboard data. Please try again.");
+      })
+      .finally(() => {
+        setIsLoading(false);
       });
   };
 
@@ -137,7 +156,13 @@ export default function Layout({ children }) {
             ログアウト ▼
           </div>
         </div>
-        {pathname.includes("/product-stting") ? (
+        {isLoading ? (
+          <div className="loading-wrapper">
+            <span className="loading-spinner" aria-label="Loading" />
+          </div>
+        ) : errorMessage ? (
+          <div className="status-message error">{errorMessage}</div>
+        ) : pathname.includes("/product-stting") ? (
           <ProductSetting products={products} />
         ) : pathname.includes("/product-stting") ? (
           <ProductSetting products={products} />

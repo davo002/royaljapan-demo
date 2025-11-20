@@ -24,11 +24,20 @@ function TopPage() {
     id
   ])
   const [products, setProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
   useEffect(()=>{
     getUserData(id)
-  },[])
+  },[id])
 
   const getUserData = (id)=>{
+    if(!id){
+      setProducts([])
+      setIsLoading(false)
+      return
+    }
+    setIsLoading(true)
+    setErrorMessage("")
     let config = {
       method: 'get',
       url: `${baseurl}/api/user-products/${id}`,
@@ -39,7 +48,11 @@ function TopPage() {
           setProducts(response.data.products)
         })
         .catch((err)=>{
-
+          setProducts([])
+          setErrorMessage("Failed to load products. Check your connection or contact support.")
+        })
+        .finally(()=>{
+          setIsLoading(false)
         })
   }
 
@@ -96,7 +109,18 @@ function TopPage() {
               全ての商品
             </div>
             <div className="contain">
-              {products.map((item, index)=>(
+              {isLoading ? (
+                <div className="loading-wrapper">
+                  <span className="loading-spinner" aria-label="Loading" />
+                </div>
+              ) : errorMessage ? (
+                <div className="status-message error">{errorMessage}</div>
+              ) : products.length === 0 ? (
+                <div className="status-message">
+                  No products are available right now.
+                </div>
+              ) : (
+                products.map((item, index)=>(
                   <div className="list-item" key={index}>
                     <div className="list-item-thumb">
                       <img src={item.image} alt=""/>
@@ -120,7 +144,8 @@ function TopPage() {
                       <a href={`/products/${id}/${item.id}`}>今すぐ購入する</a>
                     </div>
                   </div>
-              ))}
+              ))
+              )}
             </div>
           </section>
           <section className="social">

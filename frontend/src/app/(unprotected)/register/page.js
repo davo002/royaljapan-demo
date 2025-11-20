@@ -14,6 +14,7 @@ function Register() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -21,6 +22,7 @@ function Register() {
       setError(true);
       setErrorMsg("ユーザー名とメールアドレスは必須です。");
     } else {
+      setIsSubmitting(true);
       let data = JSON.stringify({
         name: name,
         email: email,
@@ -39,17 +41,22 @@ function Register() {
           window.location.assign("/login?ref=register");
         })
         .catch((error) => {
-          if (error.response) {
-            if (error.response.data) {
-              var errordata = error.response.data;
-              if (errordata.email) {
-                setError(true);
-                setErrorMsg(
-                  "この電子メール アドレスを持つユーザーは既に存在します。",
-                );
-              }
+          let message = "登録に失敗しました。少し時間を置いて再度お試しください。";
+          if (error.response?.data) {
+            var errordata = error.response.data;
+            if (errordata.email) {
+              message = "この電子メール アドレスを持つユーザーは既に存在します。";
+            } else if (errordata.password) {
+              message = errordata.password[0];
+            } else if (errordata.name) {
+              message = errordata.name[0];
             }
           }
+          setError(true);
+          setErrorMsg(message);
+        })
+        .finally(() => {
+          setIsSubmitting(false);
         });
     }
   };
@@ -112,12 +119,18 @@ function Register() {
                 required
               />
             </div>
-            <input
+            <button
               type="submit"
               id="register-button"
               className="btn btn-primary btn-lg btn-block"
-              value="登録"
-            />
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <span className="loading-spinner small" aria-label="Loading" />
+              ) : (
+                "登録"
+              )}
+            </button>
             {error && <p className="register-message">{errorMsg}</p>}
             <a href="/login" id="login">
               ログイン画面に戻る

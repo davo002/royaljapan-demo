@@ -21,6 +21,7 @@ function Login({}) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   useEffect(() => {
     if (ref) {
       setError(true);
@@ -41,6 +42,7 @@ function Login({}) {
       },
       data: data,
     };
+    setIsSubmitting(true);
     axios(config)
       .then(async (response) => {
         setUserData({
@@ -51,13 +53,22 @@ function Login({}) {
         window.location.assign("/dashboard");
       })
       .catch((err) => {
-        if (err.response.data.non_field_errors[0] == "not found") {
-          setError(true);
-          setErrorMsg("ユーザーが見つかりません。");
-        } else {
-          setError(true);
-          setErrorMsg("パスワードが違います。");
+        const responseData = err?.response?.data;
+        let message = "ログインに失敗しました。もう一度お試しください。";
+        if (responseData) {
+          if (Array.isArray(responseData.non_field_errors) && responseData.non_field_errors.length > 0) {
+            message = responseData.non_field_errors[0];
+          } else if (Array.isArray(responseData.email) && responseData.email.length > 0) {
+            message = responseData.email[0];
+          } else if (Array.isArray(responseData.password) && responseData.password.length > 0) {
+            message = responseData.password[0];
+          }
         }
+        setError(true);
+        setErrorMsg(message);
+      })
+      .finally(() => {
+        setIsSubmitting(false);
       });
   };
 
@@ -116,12 +127,18 @@ function Login({}) {
                 利用規約とプライバシーポリシーに同意します。
               </label>
             </div>
-            <input
+            <button
               type="submit"
               id="login-button"
               className="btn btn-primary btn-lg btn-block"
-              value="ログイン"
-            />
+              disabled={isSubmitting}
+            >
+              {isSubmitting ? (
+                <span className="loading-spinner small" aria-label="Loading" />
+              ) : (
+                "ログイン"
+              )}
+            </button>
             {error && <p className="register-message">{errorMsg}</p>}
             <a
               href="/register"

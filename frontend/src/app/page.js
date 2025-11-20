@@ -19,11 +19,20 @@ function TopPage() {
     localStorage.setItem("userID", id);
   }, [id]);
   const [products, setProducts] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
   useEffect(() => {
     getUserData(id);
-  }, []);
+  }, [id]);
 
   const getUserData = (id) => {
+    if (!id) {
+      setProducts([]);
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    setErrorMessage("");
     let config = {
       method: "get",
       url: `${baseurl}/api/user-products/${id}`,
@@ -32,7 +41,15 @@ function TopPage() {
       .then(async (response) => {
         setProducts(response.data.products);
       })
-      .catch((err) => {});
+      .catch(() => {
+        setProducts([]);
+        setErrorMessage(
+          "Failed to load products. Check your connection or contact support."
+        );
+      })
+      .finally(() => {
+        setIsLoading(false);
+      });
   };
 
   return (
@@ -120,28 +137,40 @@ function TopPage() {
         <section className="list">
           <div className="list-title">全ての商品</div>
           <div className="contain">
-            {products.map((item, index) => (
-              <div className="list-item" key={index}>
-                <div className="list-item-thumb">
-                  <Image width={300} height={300} src={item.image} alt="" />
-                </div>
-                <h3 className="list-item-title">{item.title}</h3>
-                <div className="list-item-package">{item.package}</div>
-                <p className="list-item-content">{item.description}</p>
-                <div className="list-item-price">
-                  <div className="wrap">
-                    <div className="list-item-price-title">特別限定価格</div>
-                    <p>
-                      {parseInt(item.price_sell)
-                        .toLocaleString("en-US")
-                        .toString()}{" "}
-                      <span>(税込)</span>
-                    </p>
-                  </div>
-                  <a href={`/products/${id}/${item.id}`}>今すぐ購入する</a>
-                </div>
+            {isLoading ? (
+              <div className="loading-wrapper">
+                <span className="loading-spinner" aria-label="Loading" />
               </div>
-            ))}
+            ) : errorMessage ? (
+              <div className="status-message error">{errorMessage}</div>
+            ) : products.length === 0 ? (
+              <div className="status-message">
+                No products are available right now.
+              </div>
+            ) : (
+              products.map((item, index) => (
+                <div className="list-item" key={index}>
+                  <div className="list-item-thumb">
+                    <Image width={300} height={300} src={item.image} alt="" />
+                  </div>
+                  <h3 className="list-item-title">{item.title}</h3>
+                  <div className="list-item-package">{item.package}</div>
+                  <p className="list-item-content">{item.description}</p>
+                  <div className="list-item-price">
+                    <div className="wrap">
+                      <div className="list-item-price-title">特別限定価格</div>
+                      <p>
+                        {parseInt(item.price_sell)
+                          .toLocaleString("en-US")
+                          .toString()}{" "}
+                        <span>(税込)</span>
+                      </p>
+                    </div>
+                    <a href={`/products/${id}/${item.id}`}>今すぐ購入する</a>
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </section>
         <section className="social">

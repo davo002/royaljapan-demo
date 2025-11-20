@@ -9,10 +9,14 @@ const baseurl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
 function DeliveryPage() {
     const [displayData, setDisplayData] = useState({})
+    const [isLoading, setIsLoading] = useState(true)
+    const [errorMessage, setErrorMessage] = useState("")
     useEffect(()=>{
         getPageData()
     },[])
-    const getPageData = (id)=>{
+    const getPageData = ()=>{
+        setIsLoading(true)
+        setErrorMessage("")
         let config = {
             method: 'get',
             url: `${baseurl}/api/get-page-data`,
@@ -26,8 +30,12 @@ function DeliveryPage() {
                 });
                 setDisplayData(tmp_data)
             })
-            .catch((err)=>{
-
+            .catch(()=>{
+                setErrorMessage("Failed to load delivery information. Please try again later.")
+                setDisplayData({})
+            })
+            .finally(()=>{
+                setIsLoading(false)
             })
     }
 
@@ -51,11 +59,21 @@ function DeliveryPage() {
                         {displayData["delivery-title"]}
                     </div>
                     <div className="contain">
-                        <p>{displayData["delivery-main-description"]}</p>
-                        <div style={{display:"flex"}}>
-                            <img style={{minWidth:"200px", minHeight:"200px"}} src={displayData["delivery-image"]}  alt=""/>
-                            <p>{displayData["delivery-sub-description"]}</p>
-                        </div>
+                        {isLoading ? (
+                            <div className="loading-wrapper">
+                                <span className="loading-spinner" aria-label="Loading" />
+                            </div>
+                        ) : errorMessage ? (
+                            <div className="status-message error">{errorMessage}</div>
+                        ) : (
+                            <>
+                                <p>{displayData["delivery-main-description"]}</p>
+                                <div style={{display:"flex"}}>
+                                    <img style={{minWidth:"200px", minHeight:"200px"}} src={displayData["delivery-image"]}  alt=""/>
+                                    <p>{displayData["delivery-sub-description"]}</p>
+                                </div>
+                            </>
+                        )}
 
                     </div>
                 </section>
